@@ -73,9 +73,10 @@ curl -s https://<your-tunnel-host>/v1/models
 ```
 
 You want JSON containing your model IDs. If you get an HTML page instead, the
-tunnel is showing its own interstitial (common on free ngrok domains); Cursor
-will not get past that either. Use a paid/static ngrok domain or Cloudflare
-Tunnel.
+tunnel is serving its own interstitial — free ngrok domains do this to
+browser-like clients, and Cursor's proxied requests can trip it. Use a
+paid/static ngrok domain, add the `ngrok-skip-browser-warning` header, or use
+Cloudflare Tunnel.
 
 ### Before you leave the tunnel running
 
@@ -146,9 +147,10 @@ it is ON:
   override URL instead of Anthropic, and your gateway rejects the Anthropic key.
   There is no separate Anthropic base-URL field — only the OpenAI-shaped override
   exists.
-- **Images and vision fail.** Cursor validates multimodal requests against
-  `api.openai.com` and ignores the custom base URL, so attaching an image errors
-  regardless of what your gateway supports.
+- **Images need a recent Cursor.** Multimodal requests were long validated
+  against `api.openai.com` and ignored the custom base URL, so attaching an image
+  errored regardless of what your gateway supported. That was fixed in Cursor
+  3.9.16 (June 2026); on an older build, expect image attachments to fail.
 
 What still works normally: **Tab completion** always uses Cursor's built-in
 models, custom key or not.
@@ -218,21 +220,26 @@ Two caveats worth knowing before you commit anything:
 ### Optional: pre-approve the lat tools
 
 By default Cursor asks before each MCP tool call, which is tedious for a tool
-meant to be called before every task.
-
-In the IDE, approve `lat` from the MCP settings once. For the **Cursor CLI**,
-permissions are declared as tokens in `.cursor/cli.json` (project) or
-`~/.cursor/cli-config.json` (global):
+meant to be called before every task. Pre-approve just the `lat` server:
 
 ```json
+// <workspace>/.cursor/permissions.json  (commit it)  or  ~/.cursor/permissions.json
 {
-  "permissions": {
-    "allow": ["Mcp(lat:*)"]
-  }
+  "mcpAllowlist": ["lat:*"]
 }
 ```
 
-That allowlists every tool on the `lat` server only — not all MCP servers.
+The IDE and the CLI read **different files** with **different schemas** — do not
+mix them up:
+
+| Client | File                                             | Schema                                       |
+| ------ | ------------------------------------------------ | -------------------------------------------- |
+| IDE    | `.cursor/permissions.json`                       | `{"mcpAllowlist": ["lat:*"]}`                |
+| CLI    | `.cursor/cli.json` / `~/.cursor/cli-config.json`  | `{"permissions": {"allow": ["Mcp(lat:*)"]}}` |
+
+The IDE form overrides the in-app MCP allowlist entirely while present, and the
+per-user and per-repo files are concatenated rather than one winning. If your
+team admin controls Run Mode from the dashboard, neither file can add entries.
 
 ## Verify the whole chain
 
@@ -252,8 +259,9 @@ docker compose logs litellm --tail 5
 ```
 
 Then in Cursor: a normal chat message returns text, and the agent can call
-`lat_search` — **Settings → MCP** should show `lat` connected with its tools
-listed.
+`lat_search`. To confirm the server registered, open the MCP settings (in
+**Cursor Settings → MCP**, or the tools list at the top of the chat panel) — `lat`
+should be listed with its tools.
 
 ## Troubleshooting
 
@@ -273,10 +281,14 @@ Either the *Use OpenAI API Key* toggle flipped off after an update, or you set
 `LITELLM_MASTER_KEY` and Cursor is still sending the old key value. Update the key
 in Settings → Models, then Save.
 
-**Composer / Grok stopped working, and images fail**
+**Composer / Grok stopped working**
 Expected while *Override OpenAI Base URL* is ON. See
 [step 4](#4-know-what-the-override-costs-you). Turn the override off to get
 Cursor's hosted models back.
+
+**Image attachments error out**
+Update Cursor — this was fixed in 3.9.16 (June 2026). On an older build the
+multimodal path bypasses your base URL entirely.
 
 **Agent replies are empty or it never calls a tool**
 Switch the custom model to `deepseek-flash`. Small local models do not reliably
