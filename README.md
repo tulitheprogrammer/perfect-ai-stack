@@ -108,13 +108,18 @@ Model:     qwen3:8b            (free, local via Ollama)
            deepseek-flash   (needs DEEPSEEK_API_KEY)
 ```
 
-No IDE config to write: the same endpoint works for Zed, Cursor, VS Code
-(Continue), and anything else that takes a custom base URL. Send one message to
-confirm, then check the log for `POST /v1/chat/completions ... 200`:
+No IDE config to write: the same endpoint works for Zed, VS Code (Continue), and
+anything else that takes a custom base URL. Send one message to confirm, then
+check the log for `POST /v1/chat/completions ... 200`:
 
 ```sh
 cd /path/to/perfect-ai-stack && docker compose logs litellm --tail 5
 ```
+
+> **Using Cursor?** Cursor routes BYOK requests through its own servers, so
+> `localhost` is unreachable and it cannot use this endpoint directly. It needs a
+> public HTTPS tunnel and one global override that disables its built-in models.
+> See [Cursor setup](docs/cursor.md) for the Cursor-specific install.
 
 > **Heads up on the default worker, `qwen3:8b`.** It is a _thinking_ model, which
 > through LiteLLM is a trap: Ollama reports the reasoning trace on a channel
@@ -150,7 +155,7 @@ at them can duplicate work or fight the built-in behaviour, so pick per tool:
 | ---------------------------------------- | ------------------------------------------------------ | ----------------------- | --------------------------------------------------------------------------------------------------------------- |
 | **Claude Code**                          | Auto-compaction, `CLAUDE.md` memory                    | ✅ `lat.md` + hook only | Skip Lore — it's also an Anthropic-protocol proxy and its distillation overlaps compaction                      |
 | **GitHub Copilot** (VS Code / JetBrains) | Repo-aware indexing; **BYOK base URL is very limited** | ⚠️ `lat.md` + hook only | Copilot generally can't take a custom `OPENAI_BASE_URL`; point Continue at the gateway instead if you want Lore |
-| **Cursor**                               | Built-in codebase index + rules                        | ✅ Full stack           | Its index is code-retrieval, not decision/error memory — no overlap with Lore                                   |
+| **Cursor**                               | Built-in codebase index + rules                        | ⚠️ Needs a tunnel        | No cross-session memory or compression, so the stack helps — but BYOK goes through Cursor's servers, so it needs a public HTTPS URL. See [Cursor setup](docs/cursor.md) |
 | **Zed**                                  | Nothing built-in                                       | ✅ Full stack           | The reference client                                                                                            |
 | **Continue / Cline / Aider**             | Nothing built-in                                       | ✅ Full stack           | Plain BYOK OpenAI clients                                                                                       |
 | **OpenCode / Pi**                        | Nothing built-in                                       | ✅ Full stack           | `lore run` auto-configures these natively                                                                       |
@@ -978,10 +983,15 @@ export OPENAI_BASE_URL=http://localhost:3207/v1      # OpenAI-compatible clients
 ```
 
 Use a model name from the Models table above (e.g. `deepseek-flash` for
-DeepSeek, or `qwen3:8b` for Ollama). Zed, Cursor, VS Code
-Copilot, Claude Code — anything that accepts a custom base URL — works the
-same way. These are guidelines, not repo-committed IDE config: adapt to
-whatever editor your team uses.
+DeepSeek, or `qwen3:8b` for Ollama). Zed, VS Code Copilot, Claude Code —
+anything that accepts a custom base URL — works the same way. These are
+guidelines, not repo-committed IDE config: adapt to whatever editor your team
+uses.
+
+**Cursor is the exception** — its BYOK requests are proxied through Cursor's
+servers, so it cannot reach `localhost` and needs a public HTTPS tunnel plus
+Cursor-specific settings. Follow [Cursor setup](docs/cursor.md) instead of the
+export above.
 
 ### Knowledge graph access (MCP)
 
@@ -997,8 +1007,13 @@ with `lat search` / `lat section` instead of grepping. Example — Zed
 }
 ```
 
-Claude Code, Cursor, and friends get hooks + MCP automatically from
-`lat init`. For other IDEs, adapt the pattern: `lat mcp` speaks stdio MCP.
+Claude Code and friends get hooks + MCP automatically from `lat init` — but only
+when it runs interactively and you tick the agent. `npx perfect-ai-stack init`
+runs it with stdin closed, which selects nothing, so re-run `lat init` in your
+project to opt in. For other IDEs, adapt the pattern: `lat mcp` speaks stdio MCP.
+
+Cursor needs its own config key (`mcpServers`, not `servers`) and it ignores the
+plain `.md` rules file `lat init` writes; see [Cursor setup](docs/cursor.md).
 
 Lore's own gateway also prints these instructions on startup
 (`docker compose logs lore`).
