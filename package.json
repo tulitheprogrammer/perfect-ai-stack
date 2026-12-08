@@ -15,7 +15,7 @@
   ],
   "license": "MIT",
   "bin": {
-    "perfect-ai-stack": "./bin/ai-stack.sh"
+    "perfect-ai-stack": "bin/ai-stack.sh"
   },
   "files": [
     "bin/",
@@ -25,7 +25,8 @@
     "scripts/",
     "Dockerfile",
     "docker-compose.yml",
-    "README.md"
+    "README.md",
+    ".env.example.md"
   ],
   "engines": {
     "node": ">=18"

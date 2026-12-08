@@ -25,11 +25,14 @@ prints the IDE config to use. Safe to re-run;
 if the gateway is already up it, skips startup instead of restarting it.
 Requires Docker Desktop (see [Prerequisites](#prerequisites)).
 
-`npx` installs the package into npm's cache and runs `bin/ai-stack.sh` from
-there.
-Project files (`.lore.json`, `lat.md/`, git hooks) always land in the project
-you run it from. The one exception is `.env`, which Compose only reads from the
-stack directory — see [Where to put API keys](#where-to-put-api-keys).
+> **Working from a clone?** `sh /path/to/ai-stack/bin/ai-stack.sh` runs the
+> same CLI and picks up your edits. Otherwise use the published package; no
+> global install is needed.
+
+Whatever form you invoke, project files (`.lore.json`, `lat.md/`, git hooks)
+always land in the project you run it from. The one exception is `.env`, which
+Compose only reads from the stack directory — see
+[Where to put API keys](#where-to-put-api-keys).
 
 `init` does **not** write a `.env`, and it never prompts — keys are read from
 your shell environment (Docker Compose interpolates them directly). Exporting
@@ -1543,16 +1546,16 @@ Useful markers in a healthy startup: `Application startup complete`, then
 Two ways to run this stack, and they are not interchangeable. Pick by whether
 you are **using** it or **changing** it.
 
-|                 | Published release                                  | Local clone                                      |
-| --------------- | -------------------------------------------------- | ------------------------------------------------ |
-| Invoke          | `npx perfect-ai-stack init`                        | `npx /path/to/perfect-ai-stack init`             |
-| CLI source      | npm tarball, pinned to a version                   | your working tree, live                          |
-| Gets your edits | no — only on a version bump                        | yes, immediately                                 |
-| Best for        | consuming the stack, stable pins, several machines | editing the stack, testing a fix before it ships |
+|                 | Published package                                                 | Local clone                                      |
+| --------------- | ----------------------------------------------------------------- | ------------------------------------------------ |
+| Invoke          | `npx perfect-ai-stack init`                                       | `npx /path/to/perfect-ai-stack init`             |
+| CLI source      | the npm tarball at the published version                          | your working tree, live                          |
+| Gets your edits | no — only on a version bump                                       | yes, immediately                                 |
+| Best for        | consuming the stack; several machines                             | editing the stack, testing a fix before it ships |
 
 `npx <path>` runs `bin/ai-stack.sh` from that directory, so a clone picks up
-uncommitted edits. `npx perfect-ai-stack` resolves the published package; before
-the first release only the path form works.
+uncommitted edits; the published package is a frozen tarball, so it only moves
+when you bump the version and publish.
 
 ### CLI version vs container version
 
