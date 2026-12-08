@@ -15,7 +15,7 @@
   ],
   "license": "MIT",
   "bin": {
-    "perfect-ai-stack": "./bin/ai-stack.sh"
+    "perfect-ai-stack": "bin/ai-stack.sh"
   },
   "files": [
     "bin/",
