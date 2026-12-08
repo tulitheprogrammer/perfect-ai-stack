@@ -17,7 +17,7 @@ One command, from your project:
 
 ```sh
 cd ~/code/your-project
-npx perfect-ai-stack init
+npx github:tulitheprogrammer/perfect-ai-stack init
 ```
 
 `init` starts the gateway, scaffolds `lat.md/` + the pre-commit hook, and
@@ -25,16 +25,21 @@ prints the IDE config to use. Safe to re-run;
 if the gateway is already up it, skips startup instead of restarting it.
 Requires Docker Desktop (see [Prerequisites](#prerequisites)).
 
-`npx` installs the package into npm's cache and runs `bin/ai-stack.sh` from
-there.
-Project files (`.lore.json`, `lat.md/`, git hooks) always land in the project
-you run it from. The one exception is `.env`, which Compose only reads from the
-stack directory — see [Where to put API keys](#where-to-put-api-keys).
+> **Why the `github:` form?** The package is not published to npmjs, so
+> `npx perfect-ai-stack` returns a 404. `npx github:…` fetches the repo into
+> npm's cache and runs `bin/ai-stack.sh` from there — no global install and no
+> clone to manage. With an existing clone, `sh /path/to/ai-stack/bin/ai-stack.sh`
+> is equivalent and picks up local edits.
+
+Whatever form you invoke, project files (`.lore.json`, `lat.md/`, git hooks)
+always land in the project you run it from. The one exception is `.env`, which
+Compose only reads from the stack directory — see
+[Where to put API keys](#where-to-put-api-keys).
 
 `init` does **not** write a `.env`, and it never prompts — keys are read from
 your shell environment (Docker Compose interpolates them directly). Exporting
 them in your profile is the normal setup and needs no file at all; run
-`npx perfect-ai-stack wizard` if you want one anyway (see
+`npx github:tulitheprogrammer/perfect-ai-stack wizard` if you want one anyway (see
 [Troubleshooting](#troubleshooting) if a key isn't being picked up).
 
 Keep the memory DB and Headroom cache out of the npx cache dir, so they survive upgrades:
@@ -66,7 +71,7 @@ Three steps, in order. Do them all before touching your IDE.
 From any existing project:
 
 ```sh
-npx perfect-ai-stack init
+npx github:tulitheprogrammer/perfect-ai-stack init
 ```
 
 This starts the gateway, asks for your session + worker models (press Enter for
@@ -196,7 +201,7 @@ configuration docs for the full schema.
 
 | Command                              | What it does                                                                                       |
 | ------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| `npx perfect-ai-stack <cmd>`         | Same as `sh bin/ai-stack.sh <cmd>` — run from any project                                          |
+| `npx github:tulitheprogrammer/perfect-ai-stack <cmd>` | Same as `sh bin/ai-stack.sh <cmd>` — run from any project                                |
 | `sh bin/ai-stack.sh init`            | **Start here.** Start gateway + scaffold this project + show IDE config                            |
 | `sh bin/ai-stack.sh wizard`          | Prompt for API keys; writes `.env` to the **stack dir** (optional — shell exports work without it) |
 | `sh bin/ai-stack.sh start`           | Start the gateway only; also scaffolds lat.md + hook                                               |
@@ -224,8 +229,8 @@ immediately); the session model is config-only, because no env var exists for it
 `ai-stack models` writes both, so you rarely need to think about the split.
 
 ```sh
-npx perfect-ai-stack models                              # show current + change
-npx perfect-ai-stack models qwen3:8b ministral-3:8b   # session, then worker
+npx github:tulitheprogrammer/perfect-ai-stack models                              # show current + change
+npx github:tulitheprogrammer/perfect-ai-stack models qwen3:8b ministral-3:8b   # session, then worker
 ```
 
 That writes `config/lore.json` in the stack and `LORE_WORKER_MODEL` in the stack
@@ -281,12 +286,12 @@ Per project, stored in `.lore.json`, and effective immediately — no gateway
 restart, no effect on your other projects:
 
 ```sh
-npx perfect-ai-stack models                           # show current + change
-npx perfect-ai-stack models qwen3:8b ministral-3:8b   # session + worker
-npx perfect-ai-stack models --curator on              # opt in to curation
-npx perfect-ai-stack models --curator off             # opt out (default)
-npx perfect-ai-stack models --reset                   # back to the defaults
-npx perfect-ai-stack models --help
+npx github:tulitheprogrammer/perfect-ai-stack models                           # show current + change
+npx github:tulitheprogrammer/perfect-ai-stack models qwen3:8b ministral-3:8b   # session + worker
+npx github:tulitheprogrammer/perfect-ai-stack models --curator on              # opt in to curation
+npx github:tulitheprogrammer/perfect-ai-stack models --curator off             # opt out (default)
+npx github:tulitheprogrammer/perfect-ai-stack models --reset                   # back to the defaults
+npx github:tulitheprogrammer/perfect-ai-stack models --help
 ```
 
 Bare `models` prints the effective selection and **warns if a chosen model is
@@ -397,8 +402,8 @@ not own (like `knowledge`).
 LiteLLM must know the provider, key, and pricing before the name means anything:
 
 1. append a `model_list` entry in `config/litellm.yaml`
-2. `npx perfect-ai-stack restart`
-3. `npx perfect-ai-stack models <new-model> ...`
+2. `npx github:tulitheprogrammer/perfect-ai-stack restart`
+3. `npx github:tulitheprogrammer/perfect-ai-stack models <new-model> ...`
 
 A ready-made local block (`qwen2.5-coder:14b`) is already present, commented.
 Step 2 is what makes the name appear in `/v1/models`; skipping it is the
@@ -437,7 +442,7 @@ parameter counts suggest:
 
 ```sh
 ollama pull qwen3:8b
-npx perfect-ai-stack models qwen3:8b qwen3:8b     # session + worker
+npx github:tulitheprogrammer/perfect-ai-stack models qwen3:8b qwen3:8b     # session + worker
 ```
 
 | Model            | Categories correct | Duplicates | Verdict          |
@@ -1008,7 +1013,7 @@ with `lat search` / `lat section` instead of grepping. Example — Zed
 ```
 
 Claude Code and friends get hooks + MCP automatically from `lat init` — but only
-when it runs interactively and you tick the agent. `npx perfect-ai-stack init`
+when it runs interactively and you tick the agent. `npx github:tulitheprogrammer/perfect-ai-stack init`
 runs it with stdin closed, which selects nothing, so re-run `lat init` in your
 project to opt in. For other IDEs, adapt the pattern: `lat mcp` speaks stdio MCP.
 
@@ -1235,13 +1240,13 @@ Re-select from what the gateway actually serves:
 
 ```sh
 cd your-project
-npx perfect-ai-stack models        # then pick from the list
+npx github:tulitheprogrammer/perfect-ai-stack models        # then pick from the list
 ```
 
 Or delete `.lore.json` and let `init` write the defaults again:
 
 ```sh
-rm .lore.json && npx perfect-ai-stack init
+rm .lore.json && npx github:tulitheprogrammer/perfect-ai-stack init
 ```
 
 Note that `init` keeps an existing `.lore.json` rather than replacing it, so a
@@ -1515,7 +1520,7 @@ On a fresh container the local embedding provider is missing, which means a
 stale image — the image installs it (`Dockerfile`). Rebuild:
 
 ```sh
-npx perfect-ai-stack update
+npx github:tulitheprogrammer/perfect-ai-stack update
 ```
 
 If it appears mid-session rather than at startup, it is the worker-crash case
@@ -1529,8 +1534,8 @@ into an out-of-memory crash.
 ### Seeing what's happening
 
 ```sh
-npx perfect-ai-stack logs                  # follow everything
-npx perfect-ai-stack logs litellm          # one service
+npx github:tulitheprogrammer/perfect-ai-stack logs                  # follow everything
+npx github:tulitheprogrammer/perfect-ai-stack logs litellm          # one service
 docker compose logs --no-color litellm > /tmp/litellm.log   # capture, then share
 ```
 
@@ -1543,16 +1548,18 @@ Useful markers in a healthy startup: `Application startup complete`, then
 Two ways to run this stack, and they are not interchangeable. Pick by whether
 you are **using** it or **changing** it.
 
-|                 | Published release                                  | Local clone                                      |
-| --------------- | -------------------------------------------------- | ------------------------------------------------ |
-| Invoke          | `npx perfect-ai-stack init`                        | `npx /path/to/perfect-ai-stack init`             |
-| CLI source      | npm tarball, pinned to a version                   | your working tree, live                          |
-| Gets your edits | no — only on a version bump                        | yes, immediately                                 |
-| Best for        | consuming the stack, stable pins, several machines | editing the stack, testing a fix before it ships |
+|                 | Remote (`github:`)                                                | Local clone                                      |
+| --------------- | ----------------------------------------------------------------- | ------------------------------------------------ |
+| Invoke          | `npx github:tulitheprogrammer/perfect-ai-stack init`               | `npx /path/to/perfect-ai-stack init`             |
+| CLI source      | the repo at its default branch, fetched into npm's cache           | your working tree, live                          |
+| Gets your edits | no — only after you push to the default branch                     | yes, immediately                                 |
+| Best for        | consuming the stack; several machines                              | editing the stack, testing a fix before it ships |
 
 `npx <path>` runs `bin/ai-stack.sh` from that directory, so a clone picks up
-uncommitted edits. `npx perfect-ai-stack` resolves the published package; before
-the first release only the path form works.
+uncommitted edits. The `github:` form does the same but fetches the default
+branch into npm's cache, so it follows what is pushed rather than what is on
+your disk. Neither is a published package: `perfect-ai-stack` is not on npmjs,
+and `npx perfect-ai-stack` fails with a 404.
 
 ### CLI version vs container version
 
@@ -1577,7 +1584,7 @@ docker compose build --pull litellm lore
 docker compose up -d --force-recreate
 ```
 
-`npx perfect-ai-stack update` runs the build half of that. See
+`npx github:tulitheprogrammer/perfect-ai-stack update` runs the build half of that. See
 [Troubleshooting](#troubleshooting) for the recreate-vs-restart distinction.
 
 ### Running the CLI without npx
@@ -1591,7 +1598,7 @@ sh bin/ai-stack.sh wizard
 sh bin/ai-stack.sh logs
 ```
 
-`sh bin/ai-stack.sh <cmd>` and `npx perfect-ai-stack <cmd>` behave identically.
+`sh bin/ai-stack.sh <cmd>` and `npx github:tulitheprogrammer/perfect-ai-stack <cmd>` behave identically.
 
 ### Before you commit
 
