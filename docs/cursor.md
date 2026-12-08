@@ -32,7 +32,7 @@ rationale — is the whole reason to wire this stack into Cursor.
 
 ```sh
 cd ~/code/your-project
-npx github:tulitheprogrammer/perfect-ai-stack init
+npx perfect-ai-stack init
 ```
 
 Confirm what you are serving — these exact IDs are what you type into Cursor
@@ -197,7 +197,7 @@ Tick **Cursor** in the menu. What it writes:
 | `.cursor/hooks.json`   | a `stop` hook running `lat hook cursor stop`  |
 | `.cursor/rules/lat.md` | a rules file describing the lat.md workflow   |
 
-> **`npx github:tulitheprogrammer/perfect-ai-stack init` cannot do this for you.** It runs `lat init` with
+> **`npx perfect-ai-stack init` cannot do this for you.** It runs `lat init` with
 > stdin closed, so `lat init` selects no agents and writes no `.cursor/` files at
 > all — you get `lat.md/` and nothing else. Re-running `lat init` interactively in
 > your project is a required step, not an optional one.
