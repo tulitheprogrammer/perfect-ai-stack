@@ -25,10 +25,9 @@ prints the IDE config to use. Safe to re-run;
 if the gateway is already up it, skips startup instead of restarting it.
 Requires Docker Desktop (see [Prerequisites](#prerequisites)).
 
-> **Not published yet?** `npx` falls back to git until the first release is on
-> npm — `npx github:tulitheprogrammer/perfect-ai-stack init` runs the same CLI
-> from the default branch, with no clone to manage. With a local clone,
-> `sh /path/to/ai-stack/bin/ai-stack.sh` is equivalent and picks up your edits.
+> **Working from a clone?** `sh /path/to/ai-stack/bin/ai-stack.sh` runs the
+> same CLI and picks up your edits. Otherwise use the published package; no
+> global install is needed.
 
 Whatever form you invoke, project files (`.lore.json`, `lat.md/`, git hooks)
 always land in the project you run it from. The one exception is `.env`, which
@@ -1556,9 +1555,7 @@ you are **using** it or **changing** it.
 
 `npx <path>` runs `bin/ai-stack.sh` from that directory, so a clone picks up
 uncommitted edits; the published package is a frozen tarball, so it only moves
-when you bump the version and publish. Before a release exists, the `github:`
-form (`npx github:tulitheprogrammer/perfect-ai-stack init`) fills the published
-slot — it fetches the default branch into npm's cache instead.
+when you bump the version and publish.
 
 ### CLI version vs container version
 
