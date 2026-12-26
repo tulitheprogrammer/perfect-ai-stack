@@ -1356,6 +1356,13 @@ case "$CMD" in
   update)
     cd "$DIR"
     docker compose build --pull litellm lore
+    # Keep the host-side lat CLI current too; the CI workflow installs it from
+    # npm without a pin, so repo users should match that rather than stay on
+    # whatever old global copy they had.
+    if command -v npm >/dev/null 2>&1; then
+      echo "Updating lat CLI..."
+      npm install -g lat.md@latest || echo "  (could not update lat globally — run: npm i -g lat.md@latest)"
+    fi
     echo "Done. Run ai-stack start to use the new versions."
     ;;
   setup-lat)
