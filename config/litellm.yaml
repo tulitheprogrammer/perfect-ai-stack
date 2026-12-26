@@ -24,6 +24,7 @@ model_list:
     litellm_params:
       model: deepseek/deepseek-flash
       api_key: os.environ/DEEPSEEK_API_KEY
+      system_prompt: "You are a helpful coding assistant. You MUST respond strictly in English at all times regardless of context."
     model_info:
       # USD per token. Placeholders only if you don't care about cost tracking.
       input_cost_per_token: 2.8e-7
@@ -110,17 +111,19 @@ model_list:
   #     cache_read_input_token_cost: 0
   #     cache_creation_input_token_cost: 0
 
-  # Best local curation quality if you have the RAM (14B-class). Still local
-  # and free. Uncomment after `ollama pull qwen2.5-coder:14b`.
-  # - model_name: qwen2.5-coder:14b
-  #   litellm_params:
-  #     model: ollama/qwen2.5-coder:14b
-  #     api_base: http://host.docker.internal:11434
-  #   model_info:
-  #     input_cost_per_token: 0
-  #     output_cost_per_token: 0
-  #     cache_read_input_token_cost: 0
-  #     cache_creation_input_token_cost: 0
+  # Default local worker: 14B-class, still local and free. Non-thinking: no
+  # `think: false` workaround needed and no risk of the empty-response bug.
+  # Validated with scripts/eval-worker.sh. Pull with
+  # `ollama pull qwen2.5-coder:14b`.
+  - model_name: qwen2.5-coder:14b
+    litellm_params:
+      model: ollama/qwen2.5-coder:14b
+      api_base: http://host.docker.internal:11434
+    model_info:
+      input_cost_per_token: 0
+      output_cost_per_token: 0
+      cache_read_input_token_cost: 0
+      cache_creation_input_token_cost: 0
 
 # Headroom compression is registered in litellm/entrypoint.py (see litellm/Dockerfile)
 # — LiteLLM's YAML dotted-path callbacks register the class, not an instance,

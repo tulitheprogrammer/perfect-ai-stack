@@ -25,7 +25,7 @@ CMD="${1:-help}"
 # config/litellm.yaml and be pulled in Ollama for a fresh machine to work with no
 # setup. Kept in one place because it appeared in seven spots that had to agree;
 # changing it should be a one-line edit.
-DEFAULT_MODEL="qwen3:8b"
+DEFAULT_MODEL="qwen2.5-coder:14b"
 
 wizard() {
   # `read`/`read -n1` fail on non-TTY stdin (EOF), and under `set -e` that
@@ -382,7 +382,7 @@ init() {
 # Non-interactive: keep whatever .lore.json already says, else write defaults.
 #
 # The defaults are only written if they are actually usable. On a fresh machine
-# Ollama may not be running or qwen3:8b may not be pulled, and writing a worker
+# Ollama may not be running or qwen2.5-coder:14b may not be pulled, and writing a worker
 # that cannot answer would fail later in the background where it is invisible.
 # Fall back to any local model, and to the session model only as a last resort.
 choose_models() {
@@ -416,7 +416,7 @@ choose_models() {
   fi
 
   echo "  Models — press Enter to accept the defaults."
-  echo "  Defaults are the measured-best local pair and cost nothing to run."
+  echo "  Defaults are the local $DEFAULT_MODEL pair and cost nothing to run."
   echo ""
   models "" ""
 }
@@ -479,9 +479,9 @@ model_protocol() {
 
 # Advisory note shown next to a model. Purely informational: it never filters
 # the list, because thinking mode is not a reliable quality proxy. Measured on
-# the curation eval, `qwen3:8b` classified facts correctly while the
-# non-thinking `ministral-3:8b` did not — so excluding thinking models would
-# have removed the better worker.
+# the curation eval, `qwen2.5-coder:14b` and `qwen3:8b` classified facts
+# correctly while the non-thinking `ministral-3:8b` did not — so excluding
+# thinking models would have removed a usable worker.
 #
 # `qwen3:8b` is deliberately NOT listed here even though its name says
 # otherwise: config/litellm.yaml pins `think: false` on it (thinking makes the
@@ -604,9 +604,9 @@ models() {
     done
     echo ""
     echo "  'thinking' is a hint, not a restriction: for models you add yourself it"
-    echo "  costs extra tokens per call. The shipped $DEFAULT_MODEL has thinking"
-    echo "  disabled (see config/litellm.yaml), because with it on the worker returns"
-    echo "  empty content and distillation silently stops."
+    echo "  costs extra tokens per call. Thinking models need think: false in"
+    echo "  config/litellm.yaml or the worker can return empty content and"
+    echo "  distillation silently stops. The default $DEFAULT_MODEL does not think."
     echo ""
   fi
 
@@ -661,7 +661,7 @@ models() {
   local session worker
   prompt_available_model "  Session model" "$cur_s" "any" && session="$REPLY" || return 1
   echo "  Worker runs on every session (distillation/curation). Keep it LOCAL and"
-  echo "  free: $DEFAULT_MODEL is the measured-best local model (scripts/eval-worker.sh)."
+  echo "  free: $DEFAULT_MODEL is the default local model (verify with scripts/eval-worker.sh)."
   prompt_available_model "  Worker model " "$cur_w" "local" && worker="$REPLY" || return 1
 
   check_same_protocol "$session" "$worker" || return 1
@@ -834,7 +834,7 @@ show_models_help() {
   ai-stack models — choose the session and worker models for this project
 
     ai-stack models                        show current selection
-    ai-stack models <session> [worker]     set them (e.g. qwen3:8b ministral-3:8b)
+    ai-stack models <session> [worker]     set them (e.g. qwen2.5-coder:14b qwen3:8b)
     ai-stack models --curator on           opt in to curation (.lore.md export)
     ai-stack models --curator off          opt out (the default)
     ai-stack models --reset                restore the defaults
@@ -1029,7 +1029,7 @@ write_shared_config() {
 # Why this and not .lore.json: read from the pinned gateway bundle, the worker
 # resolver checks the ENV FIRST and returns immediately:
 #
-#   function $be(e) {                      // "openai/qwen3:8b" -> {providerID, modelID}
+#   function $be(e) {                      // "openai/qwen2.5-coder:14b" -> {providerID, modelID}
 #     if (!e) return;
 #     let t = e.indexOf("/");
 #     return t > 0 ? { providerID: e.slice(0,t), modelID: e.slice(t+1) }

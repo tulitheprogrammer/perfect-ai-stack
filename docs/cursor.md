@@ -43,7 +43,8 @@ curl -s http://localhost:3207/v1/models | python3 -m json.tool
 ```
 
 For Cursor's **agent** mode, use `deepseek-flash`. Agent turns need reliable tool
-calling, and the small local models (`qwen3:8b`, `ministral-3:8b`) are weak at it
+calling, and the small local models (`qwen3:8b`, `ministral-3:8b`, and even the
+14B default `qwen2.5-coder:14b`) are weak at it
 — they tend to narrate the edit instead of emitting the tool call. Chat works
 fine on any of them.
 
@@ -294,7 +295,8 @@ multimodal path bypasses your base URL entirely.
 Switch the custom model to `deepseek-flash`. Small local models do not reliably
 emit OpenAI-style tool calls, which Cursor's agent requires. This is separate
 from the empty-content trap described in the main README's Quick start, which is
-already fixed for `qwen3:8b` at the gateway.
+already fixed for the shipped local models at the gateway (the default worker
+`qwen2.5-coder:14b` is non-thinking; `qwen3:8b` is pinned to `think: false`).
 
 **Nothing is remembered between chats**
 Memory is Lore's job, and it only sees traffic that goes *through* the gateway —

@@ -21,7 +21,7 @@ RUN npm install -g @loreai/gateway@0.40.0
 # SIGSEGVs on Apple Silicon hosts — 'Unknown CPU vendor: 0' — but that is a
 # non-issue once this package is present, since transformers uses its own
 # onnxruntime-node instead.
-RUN npm install -g @huggingface/transformers@4.3.0
+RUN npm install -g @huggingface/transformers@4.3.2
 
 # ponytail: lore's gateway hardcodes a model-prefix -> provider route table
 # (claude-*/gpt-*/deepseek-*/... -> api.anthropic.com / api.openai.com / ...)

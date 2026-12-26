@@ -1,11 +1,11 @@
 {
   "model": {
     "providerID": "openai",
-    "modelID": "qwen3:8b"
+    "modelID": "qwen2.5-coder:14b"
   },
   "workerModel": {
     "providerID": "openai",
-    "modelID": "qwen3:8b"
+    "modelID": "qwen2.5-coder:14b"
   },
   "curator": {
     "enabled": false

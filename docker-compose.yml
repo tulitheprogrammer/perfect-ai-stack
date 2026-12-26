@@ -93,12 +93,13 @@ services:
       - LORE_UPSTREAM_ANTHROPIC=${LORE_UPSTREAM_ANTHROPIC:-http://litellm:4000}
       - LORE_WORKER_UPSTREAM=${LORE_WORKER_UPSTREAM:-http://litellm:4000}
       # Worker model must exist in LiteLLM's model_list (config/litellm.yaml).
-      # qwen3:8b is the measured-best local model (scripts/eval-worker.sh): it
-      # categorised all test facts correctly, where ministral-3:8b did not.
-      # The openai/ provider ID selects the OpenAI protocol so worker calls
-      # reach LiteLLM. Workers MUST use the same provider as the session:
-      # cross-provider worker calls fail (wrong credentials / wrong API format).
-      - LORE_WORKER_MODEL=${LORE_WORKER_MODEL:-openai/qwen3:8b}
+      # qwen2.5-coder:14b is the default local worker: non-thinking (so it
+      # cannot hit LiteLLM's empty-content reasoning bug), 14B-class, and
+      # validated with scripts/eval-worker.sh. The openai/ provider ID selects
+      # the OpenAI protocol so worker calls reach LiteLLM. Workers MUST use the
+      # same provider as the session: cross-provider worker calls fail (wrong
+      # credentials / wrong API format).
+      - LORE_WORKER_MODEL=${LORE_WORKER_MODEL:-openai/qwen2.5-coder:14b}
       # Worker -> LiteLLM calls use a dedicated key (any key works: auth is off)
       - LORE_WORKER_API_KEY=${LITELLM_MASTER_KEY:-sk-litellm-master}
       # LiteLLM implements no Batch/File API, so Lore's batch path can never

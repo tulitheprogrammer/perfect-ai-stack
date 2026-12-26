@@ -9,7 +9,7 @@
 # arm64 and amd64. Bumping = `docker buildx imagetools inspect \
 # ghcr.io/berriai/litellm:main-latest`, paste the new Digest, and re-run the
 # checks in README's "Updating" note (models, generation, Headroom log lines).
-FROM ghcr.io/berriai/litellm:main-latest@sha256:3def0387871a732a6d18b009576c4bf4313c54d448fa938a58f51cf189d1fa33
+FROM ghcr.io/berriai/litellm:main-latest@sha256:abf2a5f7d023696afeeafd623d9524225f65deb977b531da9304cd130e6958be
 
 # The official image ships a venv at /app/.venv with no pip/uv, so bootstrap
 # pip via ensurepip, then install headroom-ai into the same venv.
@@ -23,7 +23,7 @@ FROM ghcr.io/berriai/litellm:main-latest@sha256:3def0387871a732a6d18b009576c4bf4
 # deliberately and re-check the "Headroom: N->M" log lines, rather than letting
 # every rebuild drift it.
 RUN /app/.venv/bin/python -m ensurepip --upgrade \
-    && /app/.venv/bin/python -m pip install --no-cache-dir "headroom-ai[proxy,code]==0.38.0"
+    && /app/.venv/bin/python -m pip install --no-cache-dir "headroom-ai[proxy,code]==0.46.0"
 
 # Registers HeadroomCallback as an instance before the proxy starts (see
 # entrypoint.py for why the YAML callback form doesn't work).

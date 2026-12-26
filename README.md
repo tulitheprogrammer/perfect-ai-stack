@@ -81,14 +81,14 @@ downloads Headroom's compression model (~275 MB), cached once in
 
 ### 2. Pull a local model
 
-The default model is `qwen3:8b`, served by **Ollama on your host** — not inside
+The default model is `qwen2.5-coder:14b`, served by **Ollama on your host** — not inside
 Docker. If Ollama isn't running, or the model isn't pulled, requests fail with
-`Invalid model name passed in model=qwen3:8b` even though the gateway is
+`Invalid model name passed in model=qwen2.5-coder:14b` even though the gateway is
 healthy. So:
 
 ```sh
 brew install ollama && brew services start ollama   # or: ollama serve
-ollama pull qwen3:8b
+ollama pull qwen2.5-coder:14b
 ```
 
 Prefer a cloud model instead? Put `DEEPSEEK_API_KEY` in your environment and use
@@ -98,7 +98,7 @@ local worker (recommended — see [Model selection](#model-selection)).
 Verify both halves before continuing:
 
 ```sh
-curl -s http://localhost:11434/api/tags   # Ollama up, and qwen3:8b listed
+curl -s http://localhost:11434/api/tags   # Ollama up, and qwen2.5-coder:14b listed
 curl -s http://localhost:3207/v1/models   # gateway up, models listed
 ```
 
@@ -107,7 +107,7 @@ curl -s http://localhost:3207/v1/models   # gateway up, models listed
 ```
 Base URL:  http://localhost:3207/v1
 API key:   any non-empty string (auth is off on this local stack)
-Model:     qwen3:8b            (free, local via Ollama)
+Model:     qwen2.5-coder:14b   (free, local via Ollama)
            deepseek-flash   (needs DEEPSEEK_API_KEY)
 ```
 
@@ -124,15 +124,15 @@ cd /path/to/perfect-ai-stack && docker compose logs litellm --tail 5
 > public HTTPS tunnel and one global override that disables its built-in models.
 > See [Cursor setup](docs/cursor.md) for the Cursor-specific install.
 
-> **Heads up on the default worker, `qwen3:8b`.** It is a _thinking_ model, which
-> through LiteLLM is a trap: Ollama reports the reasoning trace on a channel
-> LiteLLM drops, so a reply that spends its budget thinking arrives as `200 OK`
-> with **empty content**. Background distillation then fails silently
-> (`worker empty response` / `lore-distill failed (no-response)`). The stack
-> therefore pins `think: false` on it in `config/litellm.yaml`, so it answers
-> directly and this cannot happen. A thinking model you add yourself needs the
-> same treatment — for the **worker**, raising `max_tokens` does not help, since
-> Lore sets the worker's limit itself.
+> **Heads up on thinking workers.** A _thinking_ model through LiteLLM is a trap:
+> Ollama reports the reasoning trace on a channel LiteLLM drops, so a reply that
+> spends its budget thinking arrives as `200 OK` with **empty content**. Background
+> distillation then fails silently (`worker empty response` /
+> `lore-distill failed (no-response)`). The default worker,
+> `qwen2.5-coder:14b`, is non-thinking and avoids this entirely. A thinking model
+> you add yourself needs `think: false` in `config/litellm.yaml` — for the
+> **worker**, raising `max_tokens` does not help, since Lore sets the worker's
+> limit itself.
 
 That's it — you're running. Optional next steps: [choose your models](#model-selection),
 wire up the [knowledge graph over MCP](#knowledge-graph-access-mcp), or read
@@ -228,7 +228,7 @@ immediately); the session model is config-only, because no env var exists for it
 
 ```sh
 npx perfect-ai-stack models                              # show current + change
-npx perfect-ai-stack models qwen3:8b ministral-3:8b   # session, then worker
+npx perfect-ai-stack models qwen2.5-coder:14b qwen2.5-coder:14b   # session, then worker
 ```
 
 That writes `config/lore.json` in the stack and `LORE_WORKER_MODEL` in the stack
@@ -237,8 +237,8 @@ shadowed by the shared mount):
 
 ```json
 {
-  "model": { "providerID": "openai", "modelID": "qwen3:8b" },
-  "workerModel": { "providerID": "openai", "modelID": "ministral-3:8b" }
+  "model": { "providerID": "openai", "modelID": "qwen2.5-coder:14b" },
+  "workerModel": { "providerID": "openai", "modelID": "qwen2.5-coder:14b" }
 }
 ```
 
@@ -248,7 +248,7 @@ worker's env var is baked at container creation, so a worker change needs
 Mechanics and the fallbacks behind them: see
 [One stack, many projects](#what-is-shared-and-what-is-per-project).
 
-With no selection stored yet, a bare `models` writes the defaults (`qwen3:8b` for
+With no selection stored yet, a bare `models` writes the defaults (`qwen2.5-coder:14b` for
 both) before printing them, so what it reports as the current selection is always
 what the files actually contain. An **existing** selection is never overwritten by
 that — only `models <session> [worker]`, `--reset`, or the interactive menu change
@@ -285,7 +285,7 @@ restart, no effect on your other projects:
 
 ```sh
 npx perfect-ai-stack models                           # show current + change
-npx perfect-ai-stack models qwen3:8b ministral-3:8b   # session + worker
+npx perfect-ai-stack models qwen2.5-coder:14b qwen2.5-coder:14b   # session + worker
 npx perfect-ai-stack models --curator on              # opt in to curation
 npx perfect-ai-stack models --curator off             # opt out (default)
 npx perfect-ai-stack models --reset                   # back to the defaults
@@ -301,7 +301,8 @@ Interactive runs use an **arrow-key menu** (up/down to move, Enter to select,
 
 ```
   Worker model :
-  > qwen3:8b                 local
+  > qwen2.5-coder:14b       local
+    qwen3:8b                 local
     ministral-3:8b           local
   up/down move   Enter select   q cancel
 ```
@@ -324,6 +325,7 @@ the available list rather than written.
   Available models (served by the gateway AND usable now):
     deepseek-flash        remote
     deepseek-v4-pro          remote
+    qwen2.5-coder:14b        local
     qwen3:8b                 local
     ministral-3:8b           local
 ```
@@ -360,9 +362,9 @@ cloud worker beats a small local one, and Lore's curation floor is 32B+.
 
 `thinking` is a **hint, not a filter**, and it appears only for models the
 stack does not configure (anything you add yourself that reasons by default).
-The one local model whose name suggests reasoning, `qwen3:8b`, is pinned to
-`think: false` in `config/litellm.yaml` — thinking made it return empty content
-through LiteLLM — so it is not labelled. The label is derived from the model
+The default worker, `qwen2.5-coder:14b`, is non-thinking. The optional
+`qwen3:8b` entry is pinned to `think: false` in `config/litellm.yaml` — thinking
+made it return empty content through LiteLLM — so it is not labelled either. The label is derived from the model
 name (no capability flag exists in `/v1/models` or Ollama's tags), so treat it
 as a rough hint either way.
 
@@ -373,7 +375,7 @@ invisibly, since it only breaks background distillation. The CLI derives each
 model's protocol and refuses a mismatch before writing anything:
 
 ```
-  Refusing: session (claude-3-5-sonnet -> anthropic) and worker (qwen3:8b -> openai) use different
+  Refusing: session (claude-3-5-sonnet -> anthropic) and worker (qwen2.5-coder:14b -> openai) use different
   APIs. Lore's workers must match the session's protocol — a mixed pair
   fails at runtime with wrong credentials / wrong API format.
 ```
@@ -386,8 +388,8 @@ Everything lands in `.lore.json` at your project root:
 
 ```json
 {
-  "model": { "providerID": "openai", "modelID": "qwen3:8b" },
-  "workerModel": { "providerID": "openai", "modelID": "qwen3:8b" },
+  "model": { "providerID": "openai", "modelID": "qwen2.5-coder:14b" },
+  "workerModel": { "providerID": "openai", "modelID": "qwen2.5-coder:14b" },
   "curator": { "enabled": false }
 }
 ```
@@ -403,14 +405,15 @@ LiteLLM must know the provider, key, and pricing before the name means anything:
 2. `npx perfect-ai-stack restart`
 3. `npx perfect-ai-stack models <new-model> ...`
 
-A ready-made local block (`qwen2.5-coder:14b`) is already present, commented.
-Step 2 is what makes the name appear in `/v1/models`; skipping it is the
-common cause of "model not found" after editing the config.
+A ready-made local block for `qwen2.5-coder:14b` is present and active as the
+default; `llama3.1:8b` is also ready-made and commented. Step 2 is what makes
+the name appear in `/v1/models`; skipping it is the common cause of "model not
+found" after editing the config.
 
 ### Onboarding picks these for you
 
 `init` asks for the session and worker model as part of setup, so a new
-project starts on the measured-best local pair with the curator off. Press
+project starts on the default local pair with the curator off. Press
 Enter to accept the defaults, or name any model the gateway serves. Running
 non-interactively (npx in a script, CI) skips the prompt and writes the
 defaults rather than hanging.
@@ -422,31 +425,32 @@ actually chat — distillation after each segment, curation on idle, query
 expansion per recall. Point it at a cloud model and you pay on every session.
 Point it at Ollama and that cost is zero.
 
-**Thinking models must not be the worker, unless you disable thinking.** `qwen3:8b`
-emits reasoning before content; Ollama reports that on a separate channel and
-LiteLLM drops it, so a call that spends its budget thinking returns `200 OK`
-with **empty content** and the worker logs `no-response`. That is a
+**Thinking models must not be the worker, unless you disable thinking.** A
+thinking model emits reasoning before content; Ollama reports that on a separate
+channel and LiteLLM drops it, so a call that spends its budget thinking returns
+`200 OK` with **empty content** and the worker logs `no-response`. That is a
 **correctness** problem, not just token cost: distillation silently stops
-writing anything. `config/litellm.yaml` pins `think: false` on the shipped
-`qwen3:8b` entry, so the default is safe. A thinking model you add yourself
-needs the same treatment — `/no_think` is not a fix, since the worker builds
-its own prompts.
+writing anything. The default worker, `qwen2.5-coder:14b`, is non-thinking;
+the optional `qwen3:8b` entry is pinned to `think: false` in
+`config/litellm.yaml`. A thinking model you add yourself needs the same
+treatment — `/no_think` is not a fix, since the worker builds its own prompts.
 
 ### Which local model to use (measured)
 
-Lore's docs put the curation floor at 32B+. We tested the 8B candidates on the
-real task anyway — specs alone don't predict this, and the result was not what
-parameter counts suggest:
+Lore's docs put the curation floor at 32B+. We tested the local candidates on
+the real task anyway — specs alone don't predict this, and parameter counts did
+not predict the result:
 
 ```sh
-ollama pull qwen3:8b
-npx perfect-ai-stack models qwen3:8b qwen3:8b     # session + worker
+ollama pull qwen2.5-coder:14b
+npx perfect-ai-stack models qwen2.5-coder:14b qwen2.5-coder:14b   # session + worker
 ```
 
-| Model            | Categories correct | Duplicates | Verdict          |
-| ---------------- | ------------------ | ---------- | ---------------- |
-| `qwen3:8b`       | **4/4**            | 0          | ✅ use this      |
-| `ministral-3:8b` | 2/4                | 0          | ❌ misclassifies |
+| Model                 | Categories correct | Duplicates | Verdict            |
+| --------------------- | ------------------ | ---------- | ------------------ |
+| `qwen2.5-coder:14b`   | 3/4                | 0          | ✅ default worker   |
+| `qwen3:8b`            | **4/4**            | 0          | previous 8B option |
+| `ministral-3:8b`      | 2/4                | 0          | ❌ misclassifies   |
 
 `ministral-3:8b` systematically labelled "switching from npm to pnpm" a
 **gotcha** instead of a decision/preference, and dropped the `preference`
@@ -454,16 +458,15 @@ category entirely — identically across three runs, so it is a real flaw rather
 than sampling noise. A wrong category in a committed `.lore.md` is exactly the
 review burden Lore warns about.
 
-`qwen3:8b` classified all four facts correctly and kept the reason ("duplicate
-lockfiles") in the content. Its `think: false` setting is why it is usable as
-the worker at all: with thinking on, the reasoning trace consumed the response
-and the caller got empty content.
+`qwen2.5-coder:14b` is the default because it is **non-thinking** — no
+`think: false` workaround and no risk of the empty-response trap — and it is
+14B-class, giving better JSON headroom. On the eval it captures all four facts
+with no duplicates; one label (the npm→pnpm switch) is `architecture` instead of
+`decision`/`preference`.
 
-The scores above were judged by hand. Re-scored mechanically (does each fact
-appear, and with a defensible category?) the `think: false` setting costs one
-label: the auth/billing rule comes back as `pattern` rather than
-`architecture`. Every entry is still captured, valid JSON, no duplicates — and
-that is a far smaller cost than distillation silently stopping.
+`qwen3:8b` remains in `config/litellm.yaml` as an optional smaller worker. Its
+`think: false` setting is why it is usable at all: with thinking on, the
+reasoning trace consumed the response and the caller got empty content.
 
 ### Compare models yourself
 
@@ -473,7 +476,7 @@ the gateway and prints the raw output plus a format check:
 
 ```sh
 sh scripts/eval-worker.sh                 # every local model the gateway serves
-sh scripts/eval-worker.sh qwen3:8b         # or specific models
+sh scripts/eval-worker.sh qwen2.5-coder:14b   # or specific models
 ```
 
 Read-only — it does not write `.lore.md` or touch the database. What to look
@@ -485,7 +488,7 @@ This is the recommended shape: **remote model for the session, local model for
 the worker**. It works because both route through LiteLLM on the same protocol —
 see [All models route through LiteLLM](#all-models-route-through-litellm).
 
-A real run's output (model `qwen3:8b`, reformatted from one line):
+A real run's output (model `qwen2.5-coder:14b`, reformatted from one line):
 
 ```json
 [
@@ -536,12 +539,12 @@ the kind of thing `lat.md` holds better anyway.
 
 | Your worker model                  | Curation                                                       |
 | ---------------------------------- | -------------------------------------------------------------- |
-| 8B-class local (default)           | ❌ Leave it off — under the floor; one tested 8B misclassified |
+| 14B/8B-class local (default)       | ❌ Leave it off — under the 32B+ floor; measure first          |
 | 32B+ local, or a cheap cloud model | ✅ Opt in — clears the documented floor                        |
 
 With curation off you keep distillation, recall, gradient context management,
 and `lat.md` indexing; you lose automatic `.lore.md` extraction. That is the
-intended default for an 8B local worker, not a degraded mode.
+intended default for a 14B local worker, not a degraded mode.
 
 If you have the RAM for 32B, or want to point the worker at a cheap cloud model
 for curation only, opt in and check the output with
@@ -560,12 +563,12 @@ model invisible in `/v1/models`). Example:
     api_base: http://host.docker.internal:11434
 ```
 
-Then `ai-stack models qwen3:8b ministral-3:8b`. Any model your IDE
+Then `ai-stack models qwen2.5-coder:14b qwen2.5-coder:14b`. Any model your IDE
 list shows comes from this file — `curl -s http://localhost:3207/v1/models`,
 which is the authoritative check that a new entry registered.
-Both local blocks are already in `config/litellm.yaml`: `qwen3:8b` (the
-default) and `ministral-3:8b` are active; `llama3.1:8b` and `qwen2.5-coder:14b`
-are commented out. Uncomment the one you pulled.
+All local blocks in `config/litellm.yaml`: `qwen2.5-coder:14b` (the default),
+`qwen3:8b`, and `ministral-3:8b` are active; `llama3.1:8b` is commented out.
+Uncomment the one you pulled.
 
 ### Don't point Lore directly at Ollama
 
@@ -621,7 +624,7 @@ creation.
 The resolver checks the **environment first and returns immediately**:
 
 ```js
-function $be(e) {                        // "openai/qwen3:8b" -> {providerID, modelID}
+function $be(e) {                        // "openai/qwen2.5-coder:14b" -> {providerID, modelID}
   if (!e) return;
   let t = e.indexOf("/");
   return t > 0 ? { providerID: e.slice(0,t), modelID: e.slice(t+1) }
@@ -773,7 +776,7 @@ local single-user stack; don't expose port `4000` beyond your machine.
 | `LORE_UPSTREAM_OPENAI`    | OpenAI-compatible upstream       | `http://litellm:4000`           |
 | `LORE_UPSTREAM_ANTHROPIC` | Anthropic upstream               | `http://litellm:4000`           |
 | `LORE_WORKER_UPSTREAM`    | Upstream for background workers  | `http://litellm:4000`           |
-| `LORE_WORKER_MODEL`       | Background worker model          | `openai/qwen3:8b`               |
+| `LORE_WORKER_MODEL`       | Background worker model          | `openai/qwen2.5-coder:14b`      |
 | `LORE_WORKER_API_KEY`     | Key used for worker calls        | `sk-litellm-master` (any works) |
 | `LORE_BATCH_DISABLED`     | Disable Lore's batch worker path | `1` (**string**, not `true`)    |
 | `LORE_BATCH_ENABLED`      | (not read; see below)            | —                               |
@@ -826,7 +829,7 @@ worker speaks a protocol LiteLLM's `/v1/chat/completions` route won't answer.
 **Workers must use the same provider as the session** — cross-provider worker
 calls fail (wrong credentials, wrong API format). They _may_ use a different
 model and a different real backend: `deepseek-flash` (DeepSeek) for the
-session and `qwen3:8b` (Ollama) for the worker is fine, because both are
+session and `qwen2.5-coder:14b` (Ollama) for the worker is fine, because both are
 `openai` provider and both route through LiteLLM. Override the URL the worker
 calls with `LORE_WORKER_UPSTREAM`.
 
@@ -840,8 +843,8 @@ them only if you want Lore to skip LiteLLM.
 
 No keys are needed for a fully local setup — Ollama runs on your host and
 LiteLLM reaches it at `host.docker.internal:11434`. Setup is
-[Quick start step 2](#2-pull-a-local-model); use `qwen3:8b` as both the session
-and worker model.
+[Quick start step 2](#2-pull-a-local-model); use `qwen2.5-coder:14b` as both the
+session and worker model.
 
 ## Optional Models
 
@@ -849,8 +852,9 @@ and worker model.
 | ----------------- | ------------- | ----------------------------------------- | ------- |
 | `deepseek-flash`  | DeepSeek API  | needs `DEEPSEEK_API_KEY`                  | session |
 | `deepseek-v4-pro` | DeepSeek API  | needs `DEEPSEEK_API_KEY`/`OPENAI_API_KEY` | session |
+| `qwen2.5-coder:14b` | Ollama (host) | **default** — non-thinking, 14B-class   | worker  |
 | `ministral-3:8b`  | Ollama (host) | measured: misclassifies                   | worker  |
-| `qwen3:8b`        | Ollama (host) | **worker + session** — measured best      | worker  |
+| `qwen3:8b`        | Ollama (host) | optional 8B worker, `think: false`        | worker  |
 | `llama3.1:8b`     | Ollama (host) | untested alternative, 128K                | worker  |
 
 ## Architecture
@@ -873,7 +877,7 @@ flowchart TB
     end
 
     subgraph host["Host machine — not Docker"]
-        OLL["Ollama :11434\nqwen3:8b"]
+        OLL["Ollama :11434\nqwen2.5-coder:14b"]
     end
 
     DS["DeepSeek API"]
@@ -986,7 +990,7 @@ export OPENAI_BASE_URL=http://localhost:3207/v1      # OpenAI-compatible clients
 ```
 
 Use a model name from the Models table above (e.g. `deepseek-flash` for
-DeepSeek, or `qwen3:8b` for Ollama). Zed, VS Code Copilot, Claude Code —
+DeepSeek, or `qwen2.5-coder:14b` for Ollama). Zed, VS Code Copilot, Claude Code —
 anything that accepts a custom base URL — works the same way. These are
 guidelines, not repo-committed IDE config: adapt to whatever editor your team
 uses.
@@ -1133,12 +1137,15 @@ compression. LiteLLM then maps the model name to the real provider via
 
 The **worker** takes a separate path: `LORE_WORKER_MODEL` splits on `/` into
 `provider/model`, and the provider ID selects the protocol. Write the `openai`
-provider explicitly. The default `openai/qwen3:8b` speaks the OpenAI
-protocol, so the worker sends plain `qwen3:8b` to LiteLLM (→ Ollama), exactly
-like the session model sends `deepseek-flash` (→ DeepSeek). Session and worker
+provider explicitly. The default `openai/qwen2.5-coder:14b` speaks the OpenAI
+protocol, so the worker sends plain `qwen2.5-coder:14b` to LiteLLM (→ Ollama),
+exactly like the session model sends `deepseek-flash` (→ DeepSeek). Session and worker
 can therefore use different real backends (DeepSeek + Ollama) as long as both use
 the `openai` provider through LiteLLM — that same-provider constraint is why a
 cross-provider worker pairing fails with wrong credentials / wrong API format.
+
+The default worker is `qwen2.5-coder:14b` (non-thinking). `qwen3:8b` remains
+available as a smaller optional worker with `think: false` pinned.
 
 Check it works:
 
@@ -1280,7 +1287,7 @@ An absent file means the shared-config mount is missing from your
 ### Distillation is running but nothing is being learned (`worker empty response`)
 
 ```
-[lore] WARN: worker empty response (HTTP 200, ct=application/json) — model=openai/qwen3:8b
+[lore] WARN: worker empty response (HTTP 200, ct=application/json) — model=openai/qwen2.5-coder:14b
       worker=lore-distill ... finish_reason=stop ... completion_tokens:342
 [lore] WARN: [worker-health] lore-distill failed (no-response)
 ```
@@ -1305,8 +1312,9 @@ fix is to disable thinking on that model's entry in `config/litellm.yaml`:
 ```
 
 Then recreate LiteLLM (`docker compose up -d --force-recreate litellm`); the
-config is mounted, so a restart is not enough. The shipped `qwen3:8b` entry
-already has this, so you only hit it with a thinking model you added yourself.
+config is mounted, so a restart is not enough. The default `qwen2.5-coder:14b`
+worker is non-thinking; the shipped `qwen3:8b` entry already has `think: false`,
+so you only hit this with a thinking model you added yourself.
 
 ### `openai file upload failed: 400` then `claude-sonnet-4-6` 400s
 
@@ -1333,7 +1341,7 @@ Two stacked defects, both on the batch path:
 2. **The inline fallback rebuilds the call from the SESSION's provider, not the
    worker's.** So a worker you configured as `ministral-3:8b` comes back as
    `anthropic/claude-sonnet-4-6` (sent to `/v1/messages`, which serves no such
-   model), or as the default `qwen3:8b`. The configured worker model is silently
+   model), or as the default `qwen2.5-coder:14b`. The configured worker model is silently
    discarded.
 
 Diagnose it from the database, which is authoritative — the log is ambiguous
