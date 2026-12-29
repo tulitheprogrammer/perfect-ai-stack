@@ -1604,6 +1604,13 @@ sh bin/ai-stack.sh logs
 
 `sh bin/ai-stack.sh <cmd>` and `npx perfect-ai-stack <cmd>` behave identically.
 
+### Repository skills
+
+Agent-agnostic maintenance skills live under `.agents/skills/` (not an
+agent-specific directory) so any coding agent can load them. Currently:
+`perfect-ai-stack-maintenance` — pin/tool refresh, default-model changes,
+rebuild + verification, and push workflow.
+
 ### Before you commit
 
 The repo's pre-commit hook runs `lat check`. There is one runnable check for

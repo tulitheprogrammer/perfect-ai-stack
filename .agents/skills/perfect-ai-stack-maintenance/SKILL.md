@@ -5,6 +5,9 @@ description: Maintain the perfect-ai-stack repository — update Docker image pi
 
 # perfect-ai-stack maintenance
 
+This skill lives in `.agents/skills/` so it is agent-agnostic: any agent that
+supports repository skills can load it, not just OpenCode.
+
 Two recurring jobs: **refresh dependency/tool pins** and **change the default
 model**. Both end the same way: rebuild, verify through the real gateway path,
 update docs, commit, push.

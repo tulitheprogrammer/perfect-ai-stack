@@ -1,6 +1,6 @@
 {
   "name": "perfect-ai-stack",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Local-first AI proxy stack: LiteLLM + Headroom compression + Lore memory + lat.md knowledge graph",
   "keywords": [
     "litellm",
@@ -23,6 +23,7 @@
     "docs/",
     "litellm/",
     "scripts/",
+    ".agents/",
     "Dockerfile",
     "docker-compose.yml",
     "README.md",
