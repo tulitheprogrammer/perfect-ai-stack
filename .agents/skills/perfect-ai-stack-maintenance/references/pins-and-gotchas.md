@@ -56,9 +56,20 @@ docker buildx imagetools inspect ghcr.io/berriai/litellm:main-latest | grep Dige
 - **Headroom callback**: `headroom-ai` hooks LiteLLM internals. After a bump,
   confirm `Headroom: N->M tokens` still appears in LiteLLM logs and the
   pre-call pipeline runs, not just that the container starts.
+- **Headroom prefix stability**: 0.46's default `compress()` rewrites the
+  system message as the conversation grows, which busts provider prompt
+  caching (DeepSeek cache-hit rate collapsed after the Dec 26 rebuild).
+  `litellm/entrypoint.py` subclasses `HeadroomCallback` and passes
+  `mode="agent", compress_system_messages=False` to keep earlier messages
+  byte-identical. Keep that override when bumping Headroom and verify
+  prefix stability across turns, not just token savings.
 - **Gateway patch**: `Dockerfile` patches Lore's model-prefix routing so all
-  session traffic goes through LiteLLM. A gateway bump can change the bundle;
-  re-run `check-ai-stack.sh` and verify a chat through the gateway.
+  session traffic goes through LiteLLM, and patches the worker default so it
+  honors `LORE_WORKER_MODEL` before the hardcoded `anthropic/claude-sonnet-4-6`
+  (hosted mode skips `.lore.json`, so query expansion otherwise ignores
+  `LORE_WORKER_MODEL`). Both patches fail the build loudly on a bundle layout
+  change. A gateway bump can change the bundle; re-run `check-ai-stack.sh` and
+  verify a chat through the gateway.
 - **Docker in CI/package**: `docker compose build --pull litellm lore` is the
   explicit rebuild path; `init` only builds when images are missing.
 - **Push auth**: the remote uses SSH, which may fail on this machine with

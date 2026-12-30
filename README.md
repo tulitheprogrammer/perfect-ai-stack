@@ -75,9 +75,7 @@ npx perfect-ai-stack init
 This starts the gateway, asks for your session + worker models (press Enter for
 the defaults), scaffolds `lat.md/` + the pre-commit hook in your project, and
 prints the config you'll need in step 3. First run pulls the LiteLLM image and
-builds both containers — allow a few minutes. The first model request also
-downloads Headroom's compression model (~275 MB), cached once in
-`data/headroom/`.
+builds both containers — allow a few minutes.
 
 ### 2. Pull a local model
 
@@ -935,7 +933,7 @@ whether or not you chat.
 flowchart LR
     TURN["session turn"] --> SESS["session model\nLORE from .lore.json 'model'"]
     TURN --> STORE["temporal store\ndata/lore/lore.db"]
-    STORE --> W["worker model\n.lore.json 'workerModel'\n(env fallback LORE_WORKER_MODEL)"]
+    STORE --> W["worker model\nLORE_WORKER_MODEL env (primary)\n.lore.json 'workerModel' (fallback)"]
     W --> D["distillation\n7B ok"]
     W --> C["curation\n32B+ preferred"]
     W --> Q["query expansion\n7B ok"]
@@ -1079,26 +1077,31 @@ along with `lat.md/node_modules/`. The CLI's own config lives outside the repo
 
 Headroom runs **inside the LiteLLM container** as a callback — no separate
 service. The custom image (`litellm/Dockerfile`) installs `headroom-ai`, and
-`litellm/entrypoint.py` registers `HeadroomCallback` as a LiteLLM callback
-_before_ the proxy starts. (YAML dotted-path callbacks aren't used: LiteLLM
-registers those as the class, not an instance, which silently breaks the async
-pre-call hook.)
+`litellm/entrypoint.py` registers `PrefixStableHeadroomCallback` (a
+`HeadroomCallback` subclass) as a LiteLLM callback _before_ the proxy starts.
+(YAML dotted-path callbacks aren't used: LiteLLM registers those as the class,
+not an instance, which silently breaks the async pre-call hook.)
 
 Before each request is forwarded to a provider, the callback compresses the
-messages in-process (JSON tool outputs via SmartCrusher, code via tree-sitter,
-prose via the Kompress-v2-base model). Responses pass through unchanged. This
-applies to **both** Lore's session model and its background worker model — all
-Lore traffic is routed through LiteLLM (see below).
+messages in-process using Headroom's **agent mode** (`mode="agent",
+compress_system_messages=False`): deterministic, lossless densification of tool
+outputs via SmartCrusher, with the ML text compressor disabled. Responses pass
+through unchanged. This applies to **both** Lore's session model and its
+background worker model — all Lore traffic is routed through LiteLLM (see
+below).
 
 - Local-first: nothing is sent to a Headroom cloud; compression runs on your
   machine in the LiteLLM container.
-- User messages are left untouched by default, and code in the last 4
-  messages is protected from compression (coding-agent defaults).
-- **First compression downloads the model** (`chopratejas/kompress-v2-base` from
-  HuggingFace, ~a few hundred MB) and can take a minute. It is cached in
-  `data/headroom/` so later starts don't re-download it. On x86 hosts without
-  AVX2 (some Docker/QEMU setups), Headroom falls back to non-ONNX compressors
-  automatically.
+- **Prefix-stable by design.** Agent mode leaves the system message and all
+  earlier turns byte-identical across requests, so provider prompt caching
+  (DeepSeek, Anthropic, OpenAI) keeps hitting. Stock Headroom 0.46's default
+  pipeline rewrites `messages[0]` as the conversation grows, which collapsed the
+  DeepSeek cache-hit rate after the Dec 26 rebuild; the subclass pins the
+  stability settings in `litellm/entrypoint.py`. Keep them when bumping
+  Headroom.
+- Agent mode is lossless and deterministic, so there is no ONNX model to
+  download on first use. The `data/headroom/` HF cache is still mounted for any
+  future non-agent use and for the CCR originals store.
 - In callback mode compression is one-way (originals are not retrievable — CCR
   retrieval is a proxy-mode feature), but the CCR originals store still lives on
   the host (`data/headroom/ccr_store.db`), so a container recreate doesn't wipe
@@ -1134,6 +1137,15 @@ LiteLLM. The Lore Dockerfile (`Dockerfile`) patches that table out, so **every**
 session request falls through to `LORE_UPSTREAM_*` (LiteLLM) and gets Headroom
 compression. LiteLLM then maps the model name to the real provider via
 `config/litellm.yaml`.
+
+The same Dockerfile patch also makes Lore's **worker default** honor
+`LORE_WORKER_MODEL` before falling back to its bundled
+`anthropic/claude-sonnet-4-6` literal. In hosted mode Lore skips `.lore.json`,
+so its worker router (`Rv()`) otherwise captures `Xe().model` as undefined and
+sends query expansion (which passes no explicit model) to Anthropic — a model
+this stack cannot serve. Both bundle patches fail the build loudly if the
+gateway's bundled layout changes; re-verify them when bumping
+`@loreai/gateway`.
 
 The **worker** takes a separate path: `LORE_WORKER_MODEL` splits on `/` into
 `provider/model`, and the provider ID selects the protocol. Write the `openai`
@@ -1429,6 +1441,12 @@ Xe().model ?? { providerID: "anthropic", modelID: "claude-sonnet-4-6" };
 The loader parses `{}` silently when `.lore.json` is absent, and `Xe()` caches that
 result. See
 [The session model has no env var](#the-session-model-has-no-env-var--that-is-what-configlorejson-is-for).
+
+> **Note on the shipped image.** The `Dockerfile` patches Lore's worker router so
+> the worker default checks `LORE_WORKER_MODEL` before that literal. A
+> `lore-query-expand` / worker call still naming `claude-sonnet-4-6` therefore
+> means `LORE_WORKER_MODEL` is unset or has no `/` — re-check Cause 1. See
+> [All models route through LiteLLM](#all-models-route-through-litellm).
 
 ```sh
 docker exec ai-lore cat /app/.lore.json              # expect model/workerModel keys

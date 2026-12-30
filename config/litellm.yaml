@@ -24,7 +24,6 @@ model_list:
     litellm_params:
       model: deepseek/deepseek-flash
       api_key: os.environ/DEEPSEEK_API_KEY
-      system_prompt: "You are a helpful coding assistant. You MUST respond strictly in English at all times regardless of context."
     model_info:
       # USD per token. Placeholders only if you don't care about cost tracking.
       input_cost_per_token: 2.8e-7
